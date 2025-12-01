@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Clima Elegante — Open-Meteo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card: rgba(255,255,255,0.06);
+      --glass: rgba(255,255,255,0.04);
+      --accent: linear-gradient(90deg,#6EE7B7,#3B82F6);
+      --text:#E6EDF3;
+      --muted:#A0B0C0;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+      background:
+        radial-gradient(1200px 600px at 10% 10%, rgba(59,130,246,0.12), transparent 10%),
+        radial-gradient(900px 400px at 90% 90%, rgba(110,231,183,0.06), transparent 10%),
+        var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      padding:32px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .container{
+      width:100%;
+      max-width:1100px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:18px;
+      padding:28px;
+      box-shadow: 0 10px 40px rgba(2,6,23,0.6);
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap:22px;
+    }
+
+    /* LEFT column: search + current */
+    .panel{
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+      border-radius:14px;
+      padding:18px;
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-bottom:14px;
+    }
+    .logo{
+      width:48px;height:48px;border-radius:12px;
+      background:var(--accent);
+      display:flex;align-items:center;justify-content:center;
+      font-weight:700;color:#022;box-shadow:0 6px 18px rgba(59,130,246,0.12);
+    }
+    h1{font-size:18px;margin:0}
+    p.lead{margin:4px 0 12px;color:var(--muted);font-size:13px}
+
+    .search{
+      display:flex;gap:8px;margin-bottom:12px;
+    }
+    .search input{
+      flex:1;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.02); color:var(--text); outline:none;
+      font-size:14px;
+    }
+    .btn{
+      padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;
+      background: linear-gradient(90deg,#3b82f6,#6ee7b7); color:#032;
+      box-shadow: 0 6px 18px rgba(59,130,246,0.18);
+    }
+
+    .current{
+      display:flex;gap:12px;align-items:center;margin-top:12px;
+      padding:12px;border-radius:10px;background:var(--glass);
+    }
+    .wicon{
+      width:86px;height:86px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);
+      display:flex;align-items:center;justify-content:center;font-size:40px;
+      flex-shrink:0;
+    }
+    .cur-info{display:flex;flex-direction:column}
+    .cur-info h2{margin:0;font-size:20px}
+    .cur-info .temp{font-size:28px;font-weight:700;margin-top:4px}
+    .muted{color:var(--muted);font-size:13px}
+
+    .left-footer{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+    .chip{background:rgba(255,255,255,0.02);padding:8px 10px;border-radius:10px;font-size:13px;border:1px solid rgba(255,255,255,0.02)}
+
+    /* RIGHT column: forecast + hourly chart */
+    .main{
+      display:flex;flex-direction:column;gap:14px;
+    }
+    .cards{
+      display:flex;gap:12px;flex-wrap:wrap;
+    }
+    .card{
+      flex:1 1 160px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);
+      display:flex;flex-direction:column;gap:6px;min-width:150px;
+    }
+    .card .day{font-weight:600}
+    .card .range{color:var(--muted);font-size:13px}
+    .card .small{font-size:13px;color:var(--muted)}
+
+    /* hourly chart area */
+    .chart-wrap{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.03);
+    }
+    /* responsive */
+    @media (max-width:960px){
+      .container{grid-template-columns:1fr; padding:18px}
+      .panel{order:2}
+      .main{order:1}
+    }
+
+    /* small helpers */
+    .center{display:flex;align-items:center;justify-content:center}
+    .note{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="container" role="application" aria-label="Aplicação de Clima">
+    <div class="panel" aria-hidden="false">
+      <div class="brand">
+        <div class="logo">Clima</div>
+        <div>
+          <h1>Clima Elegante</h1>
+          <p class="lead">Previsão rápida com Open-Meteo (sem chave).</p>
+        </div>
+      </div>
+
+      <div class="search" role="search">
+        <input id="q" placeholder="Digite uma cidade (ex: São Paulo)" aria-label="buscar cidade" />
+        <button id="searchBtn" class="btn">Buscar</button>
+      </div>
+      <div id="suggestions" class="note" style="display:none;margin-bottom:8px"></div>
+
+      <div id="current" class="current" style="display:none">
+        <div class="wicon" id="cur-icon">☀️</div>
+        <div class="cur-info">
+          <h2 id="cur-place">—</h2>
+          <div class="temp" id="cur-temp">--°C</div>
+          <div class="muted" id="cur-cond">—</div>
+          <div class="muted" style="margin-top:6px" id="cur-time">—</div>
+        </div>
+      </div>
+
+      <div class="left-footer">
+        <div class="chip" id="windchip">Vento: —</div>
+        <div class="chip" id="precchip">Precip: —</div>
+        <div class="chip" id="sunchip">Nascer/Por: —</div>
+      </div>
+
+      <div style="margin-top:14px" class="note">
+        Dados por Open-Meteo — grátis para uso não comercial. 
+      </div>
+    </div>
+
+    <div class="main">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="muted">Previsão</div>
+          <h2 style="margin:6px 0 0">Próximos dias</h2>
+        </div>
+        <div class="note" id="updatedAt">Última atualização: —</div>
+      </div>
+
+      <div id="cards" class="cards" aria-live="polite">
+        <!-- daily cards generated here -->
+      </div>
+
+      <div class="chart-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div><strong>Temperatura horária (24h)</strong> <span class="muted"> (ºC)</span></div>
+          <div class="muted small">Hora local</div>
+        </div>
+        <canvas id="hourChart" width="600" height="150" style="width:100%;height:150px"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configurações: endpoints públicos do Open-Meteo
+    const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+    const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+
+    // Mapa simples weathercode -> (emoji, descrição)
+    const weatherMap = {
+      0: ['☀️','Céu limpo'],
+      1: ['🌤️','Pouco nublado'],
+      2: ['⛅','Parcialmente nublado'],
+      3: ['☁️','Nublado'],
+      45: ['🌫️','Neblina'],
+      48: ['🌫️','Depósitos de gelo'],
+      51: ['🌦️','Garoa fraca'],
+      53: ['🌦️','Garoa moderada'],
+      55: ['🌧️','Garoa forte'],
+      56: ['🌧️','Garoa congelante fraca'],
+      57: ['🌧️','Garoa congelante forte'],
+      61: ['🌧️','Chuva fraca'],
+      63: ['🌧️','Chuva moderada'],
+      65: ['⛈️','Chuva forte'],
+      66: ['❄️','Chuva congelante fraca'],
+      67: ['❄️','Chuva congelante forte'],
+      71: ['🌨️','Nevando fraco'],
+      73: ['🌨️','Nevando moderado'],
+      75: ['🌨️','Nevasca forte'],
+      77: ['🌨️','Granizo'],
+      80: ['🌧️','Aguaceiros fracos'],
+      81: ['🌧️','Aguaceiros moderados'],
+      82: ['🌧️','Aguaceiros fortes'],
+      85: ['❄️','Neve leve'],
+      86: ['❄️','Neve intensa'],
+      95: ['⛈️','Trovoada'],
+      96: ['⛈️','Trovoada com granizo fraco'],
+      99: ['⛈️','Trovoada com granizo forte']
+    };
+
+    // Helpers
+    function fmtDateLocal(iso, tz) {
+      const d = new Date(iso);
+      // show as "DD/MM HH:MM"
+      return d.toLocaleString([], { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+    }
+
+    // Elements
+    const q = document.getElementById('q');
+    const btn = document.getElementById('searchBtn');
+    const suggestions = document.getElementById('suggestions');
+    const current = document.getElementById('current');
+    const curIcon = document.getElementById('cur-icon');
+    const curPlace = document.getElementById('cur-place');
+    const curTemp = document.getElementById('cur-temp');
+    const curCond = document.getElementById('cur-cond');
+    const curTime = document.getElementById('cur-time');
+    const windchip = document.getElementById('windchip');
+    const precchip = document.getElementById('precchip');
+    const sunchip = document.getElementById('sunchip');
+    const cards = document.getElementById('cards');
+    const updatedAt = document.getElementById('updatedAt');
+
+    // Canvas for hourly chart
+    const canvas = document.getElementById('hourChart');
+    const ctx = canvas.getContext('2d');
+
+    // Draw a simple line chart (no libs)
+    function drawHourlyChart(labels, values) {
+      // clear
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // responsive scaling
+      const w = canvas.width = canvas.clientWidth * devicePixelRatio;
+      const h = canvas.height = canvas.clientHeight * devicePixelRatio;
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      const cw = canvas.clientWidth;
+      const ch = canvas.clientHeight;
+
+      // find range
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const pad = 12;
+      const chartH = ch - 2*pad;
+      const chartW = cw - 2*pad;
+
+      // axes
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      ctx.rect(pad, pad, chartW, chartH);
+      ctx.stroke();
+
+      // scale func
+      const yOf = v => pad + chartH - ((v - min) / (max - min || 1)) * chartH;
+      const xOf = i => pad + (i / (values.length - 1 || 1)) * chartW;
+
+      // grid horizontal
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      for (let i=0;i<=4;i++){
+        const y = pad + (chartH/4)*i;
+        ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(pad+chartW,y); ctx.stroke();
+      }
+
+      // line
+      ctx.beginPath();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#6EE7B7';
+      ctx.moveTo(xOf(0), yOf(values[0]));
+      for (let i=1;i<values.length;i++) ctx.lineTo(xOf(i), yOf(values[i]));
+      ctx.stroke();
+
+      // points
+      ctx.fillStyle = '#fff';
+      for (let i=0;i<values.length;i++){
+        ctx.beginPath();
+        ctx.arc(xOf(i), yOf(values[i]), 3, 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      // labels (sparse)
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = '12px Inter, system-ui';
+      for (let i=0;i<values.length;i+=Math.max(1,Math.floor(values.length/6))){
+        ctx.fillText(labels[i].split('T')[1].slice(0,5), xOf(i)-12, ch - 6);
+      }
+
+      // left min/max
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.fillText(max.toFixed(1) + '°C', 6, pad+10);
+      ctx.fillText(min.toFixed(1) + '°C', 6, pad+chartH-2);
+    }
+
+    // fetch geocoding
+    async function geocode(name) {
+      const url = new URL(GEOCODING_URL);
+      url.searchParams.set('name', name);
+      url.searchParams.set('count', '5');
+      url.searchParams.set('language', 'pt');
+      try {
+        const res = await fetch(url.toString());
+        if (!res.ok) throw new Error('Erro ao consultar geocoding');
+        const data = await res.json();
+        return data;
+      } catch (err) {
+        console.error(err);
+        throw err;
+      }
+    }
+
+    // fetch forecast
+    async function forecast(lat, lon, timezone='auto') {
+      const params = new URLSearchParams({
+        latitude: lat,
+        longitude: lon,
+        hourly: ['temperature_2m','precipitation','windspeed_10m','weathercode'].join(','),
+        daily: ['temperature_2m_max','temperature_2m_min','weathercode','sunrise','sunset'].join(','),
+        timezone: timezone,
+        forecast_days: 4
+      });
+      const url = `${FORECAST_URL}?${params.toString()}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Erro ao consultar forecast');
+      return res.json();
+    }
+
+    // render UI
+    function showCurrent(place, lat, lon, timezone, data) {
+      // use hourly[0] as "now-ish"
+      const t = data.hourly;
+      const idx = 0; // hourly aligned with timezone in response, assume 0 is now
+      const temp = t.temperature_2m[idx];
+      const wcode = t.weathercode[idx];
+      const wspd = t.windspeed_10m[idx];
+      const prec = t.precipitation[idx];
+      const icon = weatherMap[wcode] ? weatherMap[wcode][0] : '❓';
+      const cond = weatherMap[wcode] ? weatherMap[wcode][1] : '—';
+
+      curIcon.textContent = icon;
+      curPlace.textContent = `${place} • ${lat.toFixed(3)}, ${lon.toFixed(3)}`;
+      curTemp.textContent = `${temp.toFixed(1)}°C`;
+      curCond.textContent = cond;
+      curTime.textContent = `Hora local: ${fmtDateLocal(t.time[idx])}`;
+      windchip.textContent = `Vento: ${wspd.toFixed(1)} m/s`;
+      precchip.textContent = `Precip: ${prec.toFixed(1)} mm`;
+      sunchip.textContent = `Nascer/Por: ${formatSunriseSunset(data.daily)}`;
+      current.style.display = 'flex';
+    }
+
+    function formatSunriseSunset(daily) {
+      if (!daily || !daily.sunrise) return '—';
+      const sr = new Date(daily.sunrise[0]).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      const ss = new Date(daily.sunset[0]).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      return `${sr} / ${ss}`;
+    }
+
+    function renderDailyCards(daily) {
+      cards.innerHTML = '';
+      if (!daily) return;
+      for (let i=0;i<daily.time.length;i++){
+        const day = daily.time[i];
+        const max = daily.temperature_2m_max[i];
+        const min = daily.temperature_2m_min[i];
+        const wcode = daily.weathercode[i];
+        const icon = weatherMap[wcode] ? weatherMap[wcode][0] : '❓';
+        const desc = weatherMap[wcode] ? weatherMap[wcode][1] : '—';
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="day">${new Date(day).toLocaleDateString([], {weekday:'short', day:'2-digit', month:'2-digit'})}</div>
+              <div class="range">${min.toFixed(0)}° / ${max.toFixed(0)}°</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:28px">${icon}</div>
+              <div class="small">${desc}</div>
+            </div>
+          </div>
+        `;
+        cards.appendChild(card);
+      }
+    }
+
+    // perform search -> geocode -> forecast -> render
+    async function doSearch(place) {
+      suggestions.style.display = 'none';
+      try {
+        suggestions.textContent = 'Buscando localizações...';
+        suggestions.style.display = 'block';
+        const geo = await geocode(place);
+        if (!geo || !geo.results || geo.results.length===0){
+          suggestions.textContent = 'Local não encontrado. Tente outro nome.';
+          return;
+        }
+        // if multiple, show top 3 as options
+        if (geo.results.length > 1) {
+          suggestions.innerHTML = 'Resultados encontrados: <br/>';
+          geo.results.slice(0,5).forEach((r, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'chip';
+            btn.style.cursor='pointer';
+            btn.textContent = `${r.name}${r.admin1 ? ', '+r.admin1 : ''} ${r.country ? ' • '+r.country : ''}`;
+            btn.onclick = ()=> selectResult(r);
+            suggestions.appendChild(btn);
+          });
+          suggestions.style.display = 'block';
+        } else {
+          selectResult(geo.results[0]);
+        }
+      } catch (err) {
+        suggestions.style.display = 'block';
+        suggestions.textContent = 'Erro na busca: ' + (err.message || err);
+      }
+    }
+
+    async function selectResult(r) {
+      suggestions.style.display = 'none';
+      const lat = r.latitude, lon = r.longitude;
+      const place = `${r.name}${r.admin1 ? ', '+r.admin1 : ''} • ${r.country || ''}`;
+      try {
+        updatedAt.textContent = 'Carregando...';
+        const data = await forecast(lat, lon, 'auto');
+        // render
+        showCurrent(place, lat, lon, data.timezone, data);
+        renderDailyCards(data.daily);
+        // hourly: show next 24 hours starting from now (response uses timezone param)
+        const times = data.hourly.time;
+        const temps = data.hourly.temperature_2m;
+        // choose first 24 or available
+        const sliceLen = Math.min(24, times.length);
+        drawHourlyChart(times.slice(0,sliceLen), temps.slice(0,sliceLen));
+        updatedAt.textContent = `Atualizado em: ${new Date().toLocaleString()}`;
+      } catch (err) {
+        alert('Erro ao obter previsão: ' + (err.message || err));
+        updatedAt.textContent = 'Erro';
+      }
+    }
+
+    // events
+    btn.addEventListener('click', ()=> {
+      const v = q.value.trim();
+      if (!v) return;
+      doSearch(v);
+    });
+    q.addEventListener('keydown', (e)=> {
+      if (e.key==='Enter') btn.click();
+    });
+
+    // Sugestão: detecta localização do navegador (se usuário permitir) e carrega automaticamente
+    async function tryGeoLoad(){
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(async (pos)=>{
+        const lat = pos.coords.latitude, lon = pos.coords.longitude;
+        try {
+          updatedAt.textContent = 'Carregando localização...';
+          const data = await forecast(lat, lon, 'auto');
+          // reverse: try to identify nearby place via geocoding get by lat/lon not supported here; show coords instead
+          showCurrent(`Localização atual`, lat, lon, data.timezone, data);
+          renderDailyCards(data.daily);
+          const times = data.hourly.time;
+          const temps = data.hourly.temperature_2m;
+          const sliceLen = Math.min(24, times.length);
+          drawHourlyChart(times.slice(0,sliceLen), temps.slice(0,sliceLen));
+          updatedAt.textContent = `Atualizado em: ${new Date().toLocaleString()}`;
+        } catch (err) {
+          console.warn('Geolocation forecast error', err);
+        }
+      }, ()=> {/* user denied or error, ignore */});
+    }
+
+    // inicializa
+    tryGeoLoad();
+  </script>
+</body>
+</html>
